@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Lumbee Speech Trainer</title>
+  <style>
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;margin:0;background:#f6f7f9}
+    header{padding:16px;background:#111827;color:#fff}
+    main{padding:16px;max-width:1100px;margin:0 auto}
+    .row{display:grid;grid-template-columns:1fr;gap:12px}
+    @media(min-width:980px){.row{grid-template-columns:1.2fr .8fr}}
+    .card{background:#fff;border-radius:16px;padding:16px;box-shadow:0 8px 20px rgba(0,0,0,.06)}
+    .label{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:#6b7280}
+    .big{font-size:26px;font-weight:800;margin:8px 0}
+    .muted{color:#6b7280}
+    .small{font-size:13px}
+    select,input{width:100%;padding:10px 12px;border-radius:12px;border:1px solid #e5e7eb}
+    button{border:0;border-radius:12px;padding:10px 12px;cursor:pointer;font-weight:750}
+    button.primary{background:#111827;color:#fff}
+    button.secondary{background:#e5e7eb}
+    button.warn{background:#fee2e2}
+    button:disabled{opacity:.55;cursor:not-allowed}
+    .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+    .hr{height:1px;background:#e5e7eb;margin:12px 0}
+    .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono",monospace}
+    .syllables{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+    .syll{padding:8px 10px;border-radius:999px;background:#f3f4f6;border:1px solid #e5e7eb}
+    .toggleRow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+    .toggle{display:flex;gap:8px;align-items:center}
+    .toggle input{width:18px;height:18px}
+    .range{width:100%}
+    .pill{display:inline-block;padding:6px 10px;border-radius:999px;background:#eef2ff}
+    .box{padding:12px;border-radius:14px;border:1px solid #e5e7eb;background:#fafafa}
+    .chipRow{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+    .chip{padding:8px 10px;border-radius:999px;background:#fff;border:1px solid #e5e7eb}
+    .note{background:#fef3c7;border:1px solid #fde68a;padding:10px 12px;border-radius:14px}
+    audio{width:100%}
+  </style>
+</head>
+<body>
+<header>
+  <div style="max-width:1100px;margin:0 auto;">
+    <div style="font-weight:900;">Lumbee Speech Trainer</div>
+    <div class="small" style="opacity:.9;">
+      Teaching pronunciation + phrase patterns associated with Lumbee Vernacular English (variation exists across speakers and settings).
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="row">
+    <section class="card">
+      <div class="note small">
+        <b>Respect note:</b> This app is for learning and appreciation. Lumbee speech varies by family, age, place, and context.
+        Use “formal mode” for public settings; use dialect examples with care.
+      </div>
+
+      <div class="hr"></div>
+
+      <div class="label">Voice / Options</div>
+      <div class="grid3" style="margin-top:8px;">
+        <div><select id="voice"></select></div>
+        <div>
+          <div class="label">Speech rate</div>
+          <input id="rate" class="range" type="range" min="0.6" max="1.1" step="0.05" value="0.85"/>
+          <div class="small muted">Rate: <span id="rateLabel">0.85</span></div>
+        </div>
+        <div>
+          <div class="label">Slow-mode pause (ms)</div>
+          <input id="pauseMs" class="range" type="range" min="150" max="1200" step="50" value="450"/>
+          <div class="small muted"><span id="pauseLabel">450</span> ms</div>
+        </div>
+      </div>
+
+      <div class="toggleRow" style="margin-top:10px;">
+        <div class="toggle">
+          <input type="checkbox" id="showIpa" checked/>
+          <label for="showIpa" class="small">Show IPA</label>
+        </div>
+        <div class="toggle">
+          <input type="checkbox" id="formalMode"/>
+          <label for="formalMode" class="small">Formal mode (hide dialect-only examples)</label>
+        </div>
+      </div>
+
+      <div class="hr"></div>
+
+      <div class="label">Phrase builder</div>
+      <div class="grid3" style="margin-top:8px;">
+        <div>
+          <div class="label">Starter</div>
+          <select id="starter"></select>
+        </div>
+        <div>
+          <div class="label">Verb pattern</div>
+          <select id="pattern"></select>
+        </div>
+        <div>
+          <div class="label">Ending</div>
+          <select id="ending"></select>
+        </div>
+      </div>
+
+      <div class="hr"></div>
+
+      <div class="pill" id="tagPill">Phrase</div>
+      <div class="label">Sentence</div>
+      <div class="box">
+        <div class="big" id="sentence">—</div>
+        <div class="small muted" id="guide">—</div>
+        <div id="ipaWrap" style="margin-top:10px;">
+          <div class="label">IPA (approx.)</div>
+          <div class="big mono" id="ipa">—</div>
+        </div>
+      </div>
+
+      <div class="label" style="margin-top:12px;">Tap a word</div>
+      <div class="chipRow" id="chips"></div>
+
+      <div class="label" style="margin-top:12px;">Tap a syllable (current word)</div>
+      <div class="syllables" id="syllables"></div>
+
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;">
+        <button class="secondary" id="random">🎲 Random</button>
+        <button class="primary" id="speak">🔊 Speak (full)</button>
+        <button class="primary" id="slow">🐢 Slow (syllables)</button>
+        <button class="secondary" id="stopTts">⏹ Stop</button>
+      </div>
+
+      <div class="hr"></div>
+
+      <div class="label">Word & phrase library</div>
+      <input id="search" placeholder="Search words/phrases (e.g., bes, weren’t, ellick)..." />
+      <div class="chipRow" id="library" style="margin-top:10px;"></div>
+
+      <div class="hr"></div>
+
+      <div class="label">Practice recorder</div>
+      <div class="muted small">Record yourself, then compare against slow mode.</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+        <button class="primary" id="rec">● Record</button>
+        <button class="warn" id="stopRec" disabled>■ Stop</button>
+      </div>
+      <audio id="playback" controls></audio>
+    </section>
+
+    <aside class="card">
+      <div class="label">What this teaches</div>
+      <ul class="small">
+        <li>Pronunciation practice with syllable drills.</li>
+        <li>Phrase patterns documented in public materials (e.g., <b>bes</b>, <b>weren’t</b>) and vocabulary examples (e.g., <b>ellick</b> in some sources).</li>
+        <li>“Formal mode” lets you hide dialect-only examples for public/professional situations.</li>
+      </ul>
+
+      <div class="hr"></div>
+      <div class="label">Expand it</div>
+      <div class="small muted">
+        Add entries to <span class="mono">LIBRARY</span> with:
+        <div class="mono small" style="margin-top:8px;">
+          text, guide (hyphen syllables), ipa, tag, dialectOnly
+        </div>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<script>
+  // ===== DATA =====
+  // guide = hyphen syllables; ipa optional; dialectOnly hides in Formal mode
+  const STARTERS = [
+    { id:"I", text:"I", guide:"I", ipa:"/aɪ/" },
+    { id:"you", text:"You", guide:"you", ipa:"/ju/" },
+    { id:"we", text:"We", guide:"we", ipa:"/wi/" },
+    { id:"they", text:"They", guide:"they", ipa:"/ðeɪ/" },
+  ];
+
+  const PATTERNS = [
+    // Dialect-pattern examples (documented in public materials)
+    { id:"bes", text:"bes", guide:"bes", ipa:"/bɛz/", dialectOnly:true, note:"be(s) pattern (dialect feature)" },
+    { id:"werent", text:"weren’t", guide:"wer-n't", ipa:"/ˈwɝn(t)/", dialectOnly:true, note:"weren’t for wasn’t (dialect feature)" },
+
+    // Neutral / formal patterns
+    { id:"am", text:"am", guide:"am", ipa:"/æm/" },
+    { id:"is", text:"is", guide:"is", ipa:"/ɪz/" },
+    { id:"are", text:"are", guide:"are", ipa:"/ɑr/" },
+    { id:"wasnt", text:"wasn’t", guide:"was-n't", ipa:"/ˈwʌzənt/" },
+  ];
+
+  const ENDINGS = [
+    { id:"here", text:"here.", guide:"here", ipa:"/hɪr/" },
+    { id:"there", text:"there.", guide:"there", ipa:"/ðɛr/" },
+    { id:"at_home", text:"at home.", guide:"at home", ipa:"/æt hoʊm/" },
+    { id:"in_Pembroke", text:"in Pembroke.", guide:"in Pem-broke", ipa:"—" },
+  ];
+
+  const LIBRARY = [
+    { text:"I weren’t there.", guide:"I wer-n't there", ipa:"/aɪ ˈwɝn(t) ðɛr/", tag:"Grammar", dialectOnly:true },
+    { text:"I bes here.", guide:"I bes here", ipa:"/aɪ bɛz hɪr/", tag:"Grammar", dialectOnly:true },
+
+    // Vocabulary examples seen in public writeups
+    { text:"ellick", guide:"el-lick", ipa:"—", tag:"Vocabulary", dialectOnly:true },
+
+    // Neutral practice phrases
+    { text:"I am here.", guide:"I am here", ipa:"/aɪ æm hɪr/", tag:"Formal", dialectOnly:false },
+    { text:"We are at home.", guide:"we are at home", ipa:"/wi ɑr æt hoʊm/", tag:"Formal", dialectOnly:false },
+  ];
+
+  // ===== UI =====
+  const el = (id)=>document.getElementById(id);
+  const voiceSel = el("voice");
+  const rate = el("rate");
+  const rateLabel = el("rateLabel");
+  const pauseMs = el("pauseMs");
+  const pauseLabel = el("pauseLabel");
+  const showIpa = el("showIpa");
+  const formalMode = el("formalMode");
+  const starterSel = el("starter");
+  const patternSel = el("pattern");
+  const endingSel = el("ending");
+  const search = el("search");
+
+  rateLabel.textContent = rate.value;
+  pauseLabel.textContent = pauseMs.value;
+  rate.oninput = ()=> rateLabel.textContent = rate.value;
+  pauseMs.oninput = ()=> pauseLabel.textContent = pauseMs.value;
+
+  let voices = [];
+  function loadVoices(){
+    voices = window.speechSynthesis ? speechSynthesis.getVoices() : [];
+    voiceSel.innerHTML = "";
+    if (!voices.length) {
+      const opt = document.createElement("option");
+      opt.value = "";
+      opt.textContent = "No voices available";
+      voiceSel.appendChild(opt);
+      return;
+    }
+    const preferred = voices.slice().sort((a,b)=>{
+      const ae = (a.lang||"").toLowerCase().startsWith("en") ? 0 : 1;
+      const be = (b.lang||"").toLowerCase().startsWith("en") ? 0 : 1;
+      return ae-be;
+    });
+    preferred.forEach(v=>{
+      const opt = document.createElement("option");
+      opt.value = v.name;
+      opt.textContent = `${v.name} (${v.lang})`;
+      voiceSel.appendChild(opt);
+    });
+  }
+  if ("speechSynthesis" in window) {
+    loadVoices();
+    speechSynthesis.onvoiceschanged = loadVoices;
+  }
+
+  function speakText(text){
+    if (!("speechSynthesis" in window)) return alert("Speech synthesis not supported.");
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.rate = parseFloat(rate.value);
+    const pick = voices.find(v=>v.name===voiceSel.value);
+    if (pick) u.voice = pick;
+    speechSynthesis.speak(u);
+  }
+  function stopTts(){ if ("speechSynthesis" in window) speechSynthesis.cancel(); }
+  function sleep(ms){ return new Promise(r=>setTimeout(r,ms)); }
+  function waitSpeechEnd(){
+    return new Promise(resolve=>{
+      const check=()=>{
+        if (!speechSynthesis.speaking && !speechSynthesis.pending) return resolve();
+        setTimeout(check,30);
+      };
+      check();
+    });
+  }
+
+  function splitSyllables(guide){
+    return guide.split(/\s+/).flatMap(w=>w.split("-")).map(s=>s.trim()).filter(Boolean);
+  }
+
+  function fillSelect(sel, items, labelFn){
+    sel.innerHTML = "";
+    items.forEach(it=>{
+      const opt = document.createElement("option");
+      opt.value = it.id;
+      opt.textContent = labelFn(it);
+      sel.appendChild(opt);
+    });
+  }
+  function byId(arr,id){ return arr.find(x=>x.id===id) || arr[0]; }
+
+  let currentWord = { text:"", guide:"" };
+
+  function buildSentence(){
+    const S = byId(STARTERS, starterSel.value);
+    const P = byId(PATTERNS, patternSel.value);
+    const E = byId(ENDINGS, endingSel.value);
+
+    const sent = [S.text, P.text, E.text].filter(Boolean).join(" ");
+    const guide = [S.guide, P.guide, E.guide].filter(Boolean).join(" ");
+    const ipa = [S.ipa, P.ipa, E.ipa].filter(Boolean).join(" ").trim();
+
+    return { sent, guide, ipa, parts:[S,P,E] };
+  }
+
+  function renderChips(parts){
+    const wrap = el("chips");
+    wrap.innerHTML = "";
+    parts.forEach(p=>{
+      const b = document.createElement("button");
+      b.className = "chip";
+      b.textContent = p.text;
+      b.onclick = ()=>{
+        currentWord = { text:p.text, guide:p.guide };
+        speakText(p.guide.replaceAll("-", " "));
+        renderSyllables(p.guide);
+      };
+      wrap.appendChild(b);
+    });
+    currentWord = { text:parts[0].text, guide:parts[0].guide };
+    renderSyllables(parts[0].guide);
+  }
+
+  function renderSyllables(guide){
+    const wrap = el("syllables");
+    wrap.innerHTML = "";
+    const sylls = splitSyllables(guide);
+    if (!sylls.length) {
+      wrap.textContent = "—";
+      return;
+    }
+    sylls.forEach(sy=>{
+      const b = document.createElement("button");
+      b.className = "syll";
+      b.textContent = sy;
+      b.onclick = ()=> speakText(sy);
+      wrap.appendChild(b);
+    });
+  }
+
+  function renderLibrary(){
+    const q = search.value.trim().toLowerCase();
+    const hideDialect = formalMode.checked;
+
+    const items = LIBRARY.filter(x=>{
+      if (hideDialect && x.dialectOnly) return false;
+      if (!q) return true;
+      return (x.text||"").toLowerCase().includes(q) || (x.tag||"").toLowerCase().includes(q);
+    });
+
+    const wrap = el("library");
+    wrap.innerHTML = "";
+    items.forEach(item=>{
+      const b = document.createElement("button");
+      b.className = "chip";
+      b.textContent = `${item.text}  ·  ${item.tag}`;
+      b.onclick = ()=>{
+        el("sentence").textContent = item.text;
+        el("guide").textContent = item.guide;
+        el("tagPill").textContent = item.tag;
+        el("ipaWrap").style.display = showIpa.checked ? "block" : "none";
+        el("ipa").textContent = item.ipa || "—";
+        renderSyllables(item.guide);
+        speakText(item.guide.replaceAll("-", " "));
+      };
+      wrap.appendChild(b);
+    });
+  }
+
+  function render(){
+    // Filter patterns if Formal mode is on
+    const hideDialect = formalMode.checked;
+    const patterns = hideDialect ? PATTERNS.filter(p=>!p.dialectOnly) : PATTERNS;
+
+    fillSelect(starterSel, STARTERS, x=>x.text);
+    fillSelect(patternSel, patterns, x=>x.text + (x.dialectOnly ? " (dialect)" : ""));
+    fillSelect(endingSel, ENDINGS, x=>x.text);
+
+    const built = buildSentence();
+    el("sentence").textContent = built.sent;
+    el("guide").textContent = built.guide;
+    el("ipaWrap").style.display = showIpa.checked ? "block" : "none";
+    el("ipa").textContent = built.ipa && built.ipa !== "—" ? built.ipa : "—";
+
+    el("tagPill").textContent = hideDialect ? "Formal phrase" : "Phrase";
+    renderChips(built.parts);
+    renderLibrary();
+  }
+
+  // Buttons
+  el("random").onclick = ()=>{
+    starterSel.value = STARTERS[Math.floor(Math.random()*STARTERS.length)].id;
+    const patterns = formalMode.checked ? PATTERNS.filter(p=>!p.dialectOnly) : PATTERNS;
+    patternSel.value = patterns[Math.floor(Math.random()*patterns.length)].id;
+    endingSel.value = ENDINGS[Math.floor(Math.random()*ENDINGS.length)].id;
+    render();
+  };
+  el("speak").onclick = ()=>{
+    const g = el("guide").textContent;
+    speakText(g.replaceAll("-", " "));
+  };
+  el("slow").onclick = async ()=>{
+    stopTts();
+    const sylls = splitSyllables(el("guide").textContent);
+    const pause = parseInt(pauseMs.value,10);
+    for (const sy of sylls){
+      speakText(sy);
+      await waitSpeechEnd();
+      await sleep(pause);
+    }
+  };
+  el("stopTts").onclick = stopTts;
+
+  // Events
+  showIpa.onchange = render;
+  formalMode.onchange = render;
+  starterSel.onchange = render;
+  patternSel.onchange = render;
+  endingSel.onchange = render;
+  search.oninput = renderLibrary;
+
+  // Recorder
+  let mediaRecorder=null, chunks=[];
+  el("rec").onclick = async ()=>{
+    try{
+      const stream = await navigator.mediaDevices.getUserMedia({audio:true});
+      chunks=[];
+      mediaRecorder=new MediaRecorder(stream);
+      mediaRecorder.ondataavailable=e=>chunks.push(e.data);
+      mediaRecorder.onstop=()=>{
+        const blob=new Blob(chunks,{type:"audio/webm"});
+        el("playback").src=URL.createObjectURL(blob);
+      };
+      mediaRecorder.start();
+      el("rec").disabled=true;
+      el("stopRec").disabled=false;
+    }catch(e){
+      alert("Microphone permission is required to record.");
+    }
+  };
+  el("stopRec").onclick = ()=>{
+    if(mediaRecorder && mediaRecorder.state!=="inactive"){
+      mediaRecorder.stop();
+      el("rec").disabled=false;
+      el("stopRec").disabled=true;
+    }
+  };
+
+  render();
+</script>
+</body>
+</html>
